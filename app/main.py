@@ -32,11 +32,11 @@ from .db import init_db, now, q_all, q_exec, q_one
 #             STRIPE_WEBHOOK_SECRET=whsec_... (from dashboard webhook endpoint),
 #             APP_BASE_URL=https://<public host> (for checkout redirects)
 STRIPE_ENABLED = os.environ.get("STRIPE_ENABLED", "false").lower() == "true"
-STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
-STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
-STRIPE_VIP_PRICE = os.environ.get("STRIPE_VIP_PRICE", "price_1UPoTqDMsMcPLzqQOCfzeYKr")
-STRIPE_FOUNDER_PRICE = os.environ.get("STRIPE_FOUNDER_PRICE", "price_1UPoTgDMsMcPLzqQ9W8AOWfi")
-STRIPE_BUSINESS_PRICE = os.environ.get("STRIPE_BUSINESS_PRICE", "")
+STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
+STRIPE_VIP_PRICE = os.environ.get("STRIPE_VIP_PRICE", "price_1UPoTqDMsMcPLzqQOCfzeYKr").strip()
+STRIPE_FOUNDER_PRICE = os.environ.get("STRIPE_FOUNDER_PRICE", "price_1UPoTgDMsMcPLzqQ9W8AOWfi").strip()
+STRIPE_BUSINESS_PRICE = os.environ.get("STRIPE_BUSINESS_PRICE", "").strip()
 APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://localhost:8123").rstrip("/")
 SHOPIFY_STORE_URL = os.environ.get("SHOPIFY_STORE_URL", "https://x0qwut-sa.myshopify.com").rstrip("/")
 
