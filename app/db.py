@@ -65,6 +65,16 @@ CREATE TABLE IF NOT EXISTS commissions (
     created_at REAL NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_commissions_stripe_event ON commissions (stripe_event_id);
+CREATE TABLE IF NOT EXISTS invites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE NOT NULL,
+    tier TEXT NOT NULL DEFAULT 'founder',
+    label TEXT NOT NULL DEFAULT '',
+    created_by INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL,
+    redeemed_by INTEGER NOT NULL DEFAULT 0,
+    redeemed_at REAL NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS business_inquiries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     business_name TEXT NOT NULL DEFAULT '',
@@ -111,6 +121,13 @@ async def q_exec(query: str, params: tuple = ()):
         cur = await db.execute(query, params)
         await db.commit()
         return cur.lastrowid
+
+
+async def q_exec_rowcount(query: str, params: tuple = ()) -> int:
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(query, params)
+        await db.commit()
+        return cur.rowcount
 
 
 def now() -> float:

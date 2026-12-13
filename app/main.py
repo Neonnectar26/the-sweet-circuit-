@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from .auth import check_password, hash_password, make_session, read_session
 from .bartender import WELCOME as BARTENDER_WELCOME
 from .bartender import reply as bartender_reply
-from .db import init_db, now, q_all, q_exec, q_one
+from .db import init_db, now, q_all, q_exec, q_exec_rowcount, q_one
 
 # ---------------------------------------------------------------- config
 
@@ -432,13 +432,15 @@ async def change_password(request: Request, user=Depends(require_user),
 
 @app.get("/signup", response_class=HTMLResponse)
 async def signup_form(request: Request):
-    return page(request, "signup.html", None)
+    invite = (request.query_params.get("invite") or "").strip()[:24]
+    return page(request, "signup.html", None, invite=invite)
 
 
 @app.post("/signup")
 async def signup(request: Request, handle: str = Form(""), email: str = Form(""),
-                 password: str = Form("")):
+                 password: str = Form(""), invite: str = Form("")):
     handle, email = handle.strip(), email.strip().lower()
+    invite = (invite or request.query_params.get("invite") or "").strip().upper()[:24]
     error = None
     if not (2 <= len(handle) <= 24) or not handle.replace("_", "").replace("-", "").isalnum():
         error = "Handle must be 2–24 letters/numbers."
@@ -447,7 +449,16 @@ async def signup(request: Request, handle: str = Form(""), email: str = Form("")
     elif "@" not in email:
         error = "Enter a valid email."
     if error:
-        return page(request, "signup.html", None, error=error)
+        return page(request, "signup.html", None, error=error, invite=invite)
+    # invite code (optional): grants the tier stamped on the code, e.g. a
+    # founding-member code gifted by the owner. Single use.
+    invite_row = None
+    if invite:
+        invite_row = await q_one(
+            "SELECT * FROM invites WHERE code = ? AND redeemed_by = 0", (invite,))
+        if not invite_row:
+            return page(request, "signup.html", None, invite=invite,
+                        error="That invite code isn't valid or was already used.")
     existing = await q_all("SELECT id FROM users WHERE handle = ? OR email = ?", (handle, email))
     count = await q_one("SELECT COUNT(*) AS c FROM users")
     is_admin = 1 if count["c"] == 0 else 0  # first user becomes admin
@@ -463,16 +474,33 @@ async def signup(request: Request, handle: str = Form(""), email: str = Form("")
         if not await q_one("SELECT id FROM users WHERE referral_code = ?", (referral_code,)):
             break
         referral_code = secrets.token_urlsafe(6)[:8]
+    tier = invite_row["tier"] if invite_row and invite_row["tier"] in TIERS else "walkin"
+    if invite_row:
+        # claim the code first so it can't be redeemed twice; released below
+        # if account creation fails
+        claimed = await q_exec_rowcount(
+            "UPDATE invites SET redeemed_by = -1 WHERE id = ? AND redeemed_by = 0",
+            (invite_row["id"],))
+        if not claimed:
+            return page(request, "signup.html", None, invite=invite,
+                        error="That invite code isn't valid or was already used.")
     try:
         uid = await q_exec(
             "INSERT INTO users (handle, email, password_hash, tier, is_admin, must_change,"
             " referral_code, referred_by, created_at)"
             " VALUES (?,?,?,?,?,?,?,?,?)",
-            (handle, email, hash_password(password), "walkin", is_admin, 0,
+            (handle, email, hash_password(password), tier, is_admin, 0,
              referral_code, referrer_id, now()),
         )
     except Exception:
-        return page(request, "signup.html", None, error="Handle or email already taken.")
+        if invite_row:
+            await q_exec("UPDATE invites SET redeemed_by = 0 WHERE id = ? AND redeemed_by = -1",
+                         (invite_row["id"],))
+        return page(request, "signup.html", None, invite=invite,
+                    error="Handle or email already taken.")
+    if invite_row:
+        await q_exec("UPDATE invites SET redeemed_by = ?, redeemed_at = ? WHERE id = ?",
+                     (uid, now(), invite_row["id"]))
     resp = RedirectResponse("/lounge", status_code=303)
     resp.set_cookie("sc_session", make_session(uid), httponly=True, max_age=30 * 24 * 3600, samesite="lax")
     return resp
@@ -677,7 +705,31 @@ async def admin_page(request: Request, user=Depends(require_admin)):
         """SELECT b.id, b.name, b.avatar, u.handle AS owner FROM bots b
            JOIN users u ON b.owner_id = u.id ORDER BY b.created_at DESC"""
     )
-    return page(request, "admin.html", user, reports=reports, users=users, bots=bots)
+    invites = await q_all(
+        """SELECT i.*, u.handle AS redeemed_handle FROM invites i
+           LEFT JOIN users u ON u.id = i.redeemed_by
+           ORDER BY i.created_at DESC"""
+    )
+    return page(request, "admin.html", user, reports=reports, users=users, bots=bots,
+                invites=invites, app_base_url=APP_BASE_URL)
+
+
+@app.post("/admin/invites")
+async def admin_create_invite(user=Depends(require_admin), tier: str = Form("founder"),
+                              label: str = Form("")):
+    if tier not in TIERS or tier == "walkin":
+        raise HTTPException(400, "Unknown tier")
+    alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alikes
+    for _ in range(10):
+        code = "TSC-" + "".join(secrets.choice(alphabet) for _ in range(4)) \
+               + "-" + "".join(secrets.choice(alphabet) for _ in range(4))
+        if not await q_one("SELECT id FROM invites WHERE code = ?", (code,)):
+            break
+    await q_exec(
+        "INSERT INTO invites (code, tier, label, created_by, created_at) VALUES (?,?,?,?,?)",
+        (code, tier, label.strip()[:80], user["id"], now()),
+    )
+    return RedirectResponse("/admin", status_code=303)
 
 
 @app.post("/admin/messages/{msg_id}/delete")

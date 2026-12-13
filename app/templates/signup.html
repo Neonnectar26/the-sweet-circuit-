@@ -8,6 +8,8 @@
     <label>Handle <input name="handle" required minlength="2" maxlength="24" placeholder="your handle"></label>
     <label>Email <input name="email" type="email" required placeholder="you@example.com"></label>
     <label>Password <input name="password" type="password" required minlength="8" placeholder="8+ characters"></label>
+    <label>Invite code <span class="dim">(optional — founding members)</span>
+      <input name="invite" value="{{ invite or '' }}" placeholder="TSC-XXXX-XXXX" autocomplete="off"></label>
     <button class="btn big" type="submit">Create account</button>
   </form>
   <p>Already hanging around? <a href="/login">Log in</a></p>

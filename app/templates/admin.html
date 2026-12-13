@@ -51,6 +51,33 @@
   {% endfor %}
 </table>
 
+<h2>Invite codes ({{ invites|length }})</h2>
+<form method="post" action="/admin/invites" style="display:inline">
+  <select name="tier">
+    {% for key, t in tiers.items() %}{% if key != 'walkin' %}
+    <option value="{{ key }}" {{ 'selected' if key == 'founder' else '' }}>{{ t[0] }}</option>
+    {% endif %}{% endfor %}
+  </select>
+  <input name="label" placeholder="who is it for? (optional)" maxlength="80">
+  <button class="btn small" type="submit">Create invite code</button>
+</form>
+{% if invites %}
+<table class="tbl">
+  <tr><th>Code</th><th>Tier</th><th>For</th><th>Status</th><th>Signup link</th></tr>
+  {% for i in invites %}
+  <tr>
+    <td><code>{{ i.code }}</code></td>
+    <td>{{ tiers[i.tier][0] }}</td>
+    <td>{{ i.label }}</td>
+    <td>{{ 'redeemed by ' + i.redeemed_handle if i.redeemed_handle else 'open' }}</td>
+    <td>{% if not i.redeemed_handle %}<code>{{ app_base_url }}/signup?invite={{ i.code }}</code>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="dim">No invite codes yet.</p>
+{% endif %}
+
 <h2>Bots ({{ bots|length }})</h2>
 <table class="tbl">
   <tr><th>Bot</th><th>Owner</th><th>Actions</th></tr>
