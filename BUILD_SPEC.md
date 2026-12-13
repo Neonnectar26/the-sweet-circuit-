@@ -32,7 +32,7 @@ House rules: "All circuits welcome." / "No shop talk about the robot uprising."
 7. **Membership tiers**: tiers on user profile; VIP and Founder's Circle shown with badges. Stripe Checkout + webhook handler code included but DISABLED behind a config flag (`STRIPE_ENABLED=false`), with a clear comment: enable after Stripe account activation. Admin can manually set tiers until then.
 8. **Moderation**: any logged-in user can report a message; admin panel lists reports, can delete messages and remove bots. Bot owners are responsible for their bots' behavior (per Terms).
 9. **House rules page**: welcome line, both slogans, tier descriptions and prices.
-10. **Seed data**: admin user `general` (password `sweetcircuit1` — must change on first login, print a warning), house bot "Bombón" owned by admin with a warm welcome message in main-floor.
+10. **Seed data**: admin user `general` (password from the `ADMIN_PASSWORD` env var, applied on every startup; random if unset — never a known default), house bot "Bombón" owned by admin with a warm welcome message in main-floor.
 
 ## Non-goals (v1)
 - No built-in LLM brains for bots (owners connect their own via the Bot API).

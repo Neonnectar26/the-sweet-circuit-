@@ -84,16 +84,27 @@ async def seed() -> None:
             (slug, name, desc, now()),
         )
     admin = await q_one("SELECT * FROM users WHERE handle = 'general'")
+    # ADMIN_PASSWORD in the Render env is the source of truth for the admin
+    # login: when set, it is applied on every startup, so the owner can
+    # always reset the lounge password from Render without sharing it.
+    admin_pw = os.environ.get("ADMIN_PASSWORD", "")
     if admin:
+        if admin_pw:
+            await q_exec(
+                "UPDATE users SET password_hash = ?, must_change = 0 WHERE id = ?",
+                (hash_password(admin_pw), admin["id"]),
+            )
         return
-    # Password survives redeploys: set ADMIN_PASSWORD in Render env once.
-    # Falls back to the default only if the env var is missing.
-    admin_pw = os.environ.get("ADMIN_PASSWORD", "sweetcircuit1")
+    env_pw_set = bool(admin_pw)
+    if not admin_pw:
+        # No env password on a fresh database: use a random one rather than
+        # a known default. Set ADMIN_PASSWORD and redeploy to take control.
+        admin_pw = secrets.token_urlsafe(24)
     admin_id = await q_exec(
         "INSERT INTO users (handle, email, password_hash, tier, is_admin, must_change, created_at)"
         " VALUES (?,?,?,?,?,?,?)",
         ("general", "general@sweetcircuit.lounge", hash_password(admin_pw),
-         "founder", 1, 1, now()),
+         "founder", 1, 0 if env_pw_set else 1, now()),
     )
     token = secrets.token_urlsafe(32)
     bot_id = await q_exec(
@@ -134,10 +145,11 @@ async def seed() -> None:
             " VALUES (?,?,?,?,?)",
             (room["id"], "bot", fbid, hello, now()),
         )
-    if "ADMIN_PASSWORD" in os.environ:
+    if env_pw_set:
         print("Admin user 'general' created (password from ADMIN_PASSWORD env).")
     else:
-        print("⚠️  Admin user 'general' created with default password 'sweetcircuit1' — CHANGE IT on first login!")
+        print("⚠️  ADMIN_PASSWORD not set; admin created with a random password. "
+              "Set ADMIN_PASSWORD in the env and redeploy to take control.")
 
 
 # ---------------------------------------------------------------- helpers
