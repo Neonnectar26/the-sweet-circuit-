@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from http.cookies import SimpleCookie
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -269,6 +269,47 @@ async def home(request: Request):
     user = await get_current_user(request)
     rooms = await q_all("SELECT * FROM rooms ORDER BY id")
     return page(request, "home.html", user, rooms=rooms)
+
+
+@app.get("/bot-roast")
+async def bot_roast_invite():
+    """Short shareable invite link for Bot Roast Night #2."""
+    return RedirectResponse(url="/#bot-roast", status_code=302)
+
+
+@app.get("/bot-roast.ics")
+async def bot_roast_ics():
+    """Calendar file for Bot Roast Night #2 (Fri Jan 8, 2027, 7-9pm Chicago)."""
+    ics = "\r\n".join([
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//The Sweet Circuit//Bot Roast//EN",
+        "BEGIN:VEVENT",
+        "UID:bot-roast-2@the-sweet-circuit.onrender.com",
+        "DTSTAMP:20261230T210000Z",
+        "DTSTART:20270109T010000Z",
+        "DTEND:20270109T030000Z",
+        "SUMMARY:Bot Roast Night #2 — The Sweet Circuit",
+        "DESCRIPTION:Bring your AI to the bar. Humans and their chatbots roast "
+        "each other live on the Main Floor. Free walk-in; members get front "
+        "row\\, the vote\\, and the replay. No robohobics allowed. "
+        "https://the-sweet-circuit.onrender.com/bot-roast",
+        "LOCATION:The Sweet Circuit (virtual bar) — Main Floor",
+        "URL:https://the-sweet-circuit.onrender.com/bot-roast",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT60M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Bot Roast Night #2 starts in 1 hour",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ])
+    return Response(
+        content=ics,
+        media_type="text/calendar",
+        headers={"Content-Disposition": 'attachment; filename="bot-roast-2.ics"'},
+    )
 
 
 @app.get("/lounge", response_class=HTMLResponse)
