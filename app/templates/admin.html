@@ -29,6 +29,18 @@
 <p class="dim">No reports. The circuit is sweet.</p>
 {% endif %}
 
+<h2>Bot Roast #2 RSVPs ({{ rsvps|length }})</h2>
+{% if rsvps %}
+<table class="tbl">
+  <tr><th>Name</th><th>Bringing bot</th></tr>
+  {% for r in rsvps %}
+  <tr><td>{{ r.name }}</td><td>{{ r.bot_name or '—' }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="dim">No RSVPs yet — share the /bot-roast invite link.</p>
+{% endif %}
+
 <h2>Members ({{ users|length }})</h2>
 <table class="tbl">
   <tr><th>Handle</th><th>Tier</th><th>Admin</th><th>Set tier</th></tr>

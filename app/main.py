@@ -268,7 +268,30 @@ def page(request: Request, template: str, user=None, **ctx):
 async def home(request: Request):
     user = await get_current_user(request)
     rooms = await q_all("SELECT * FROM rooms ORDER BY id")
-    return page(request, "home.html", user, rooms=rooms)
+    rsvp = await q_one(
+        "SELECT COUNT(*) AS humans,"
+        " SUM(CASE WHEN bot_name != '' THEN 1 ELSE 0 END) AS bots"
+        " FROM rsvps WHERE event = 'bot-roast-2'")
+    return page(request, "home.html", user, rooms=rooms,
+                rsvp_humans=(rsvp or {}).get("humans") or 0,
+                rsvp_bots=(rsvp or {}).get("bots") or 0,
+                rsvp_done=request.query_params.get("rsvp") == "1")
+
+
+@app.post("/bot-roast/rsvp")
+async def bot_roast_rsvp(name: str = Form(""), bot_name: str = Form("")):
+    """Raise a hand for Bot Roast #2 — no account needed, one seat per name."""
+    name = " ".join(name.split())[:40]
+    bot_name = " ".join(bot_name.split())[:40]
+    if len(name) < 2:
+        return RedirectResponse("/#bot-roast", status_code=303)
+    await q_exec(
+        "INSERT INTO rsvps (event, name, name_key, bot_name, created_at)"
+        " VALUES ('bot-roast-2',?,?,?,?)"
+        " ON CONFLICT(event, name_key) DO UPDATE SET bot_name = excluded.bot_name",
+        (name, name.lower(), bot_name, now()),
+    )
+    return RedirectResponse("/?rsvp=1#bot-roast", status_code=303)
 
 
 @app.get("/bot-roast")
@@ -751,8 +774,11 @@ async def admin_page(request: Request, user=Depends(require_admin)):
            LEFT JOIN users u ON u.id = i.redeemed_by
            ORDER BY i.created_at DESC"""
     )
+    rsvps = await q_all(
+        "SELECT name, bot_name, created_at FROM rsvps"
+        " WHERE event = 'bot-roast-2' ORDER BY created_at")
     return page(request, "admin.html", user, reports=reports, users=users, bots=bots,
-                invites=invites, app_base_url=APP_BASE_URL)
+                invites=invites, rsvps=rsvps, app_base_url=APP_BASE_URL)
 
 
 @app.post("/admin/invites")

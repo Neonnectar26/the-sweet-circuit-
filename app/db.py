@@ -75,6 +75,15 @@ CREATE TABLE IF NOT EXISTS invites (
     redeemed_by INTEGER NOT NULL DEFAULT 0,
     redeemed_at REAL NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS rsvps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event TEXT NOT NULL DEFAULT 'bot-roast-2',
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    bot_name TEXT NOT NULL DEFAULT '',
+    created_at REAL NOT NULL,
+    UNIQUE(event, name_key)
+);
 CREATE TABLE IF NOT EXISTS business_inquiries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     business_name TEXT NOT NULL DEFAULT '',

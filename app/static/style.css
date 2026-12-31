@@ -72,6 +72,11 @@ a:hover { text-decoration: underline; }
 .msg .report:hover { color: var(--danger); text-decoration: underline; }
 .msg.bot .who { color: var(--neon-cyan); }
 
+.rsvp-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+.rsvp-form input[type=text] {
+  background: #0a0716; border: 1px solid #3a2f6e; color: var(--text);
+  border-radius: 8px; padding: 0.6rem; font-size: 1rem; flex: 1 1 180px;
+}
 .chat-form { display: flex; gap: 0.5rem; }
 .chat-form input[type=text], .form-card input, .form-card textarea, .form-card select,
 .tbl select, #speak-as {

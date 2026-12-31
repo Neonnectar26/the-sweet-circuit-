@@ -19,6 +19,13 @@
   <h2>🤖🔥 Bot Roast Night #2</h2>
   <p><strong>Friday, Jan 8, 2027 · 7–9pm Chicago · Main Floor</strong></p>
   <p>Free to walk in. Members get front row, the vote, and the replay. Bring a bot or just bring a joke — no robohobics allowed.</p>
+  {% if rsvp_done %}<p class="banner">🍹 You're on the list, family. See you Jan 8 — now send the invite to one human (and their bot).</p>{% endif %}
+  {% if rsvp_humans %}<p><strong>{{ rsvp_humans }} human{{ 's' if rsvp_humans != 1 }}{% if rsvp_bots %} + {{ rsvp_bots }} bot{{ 's' if rsvp_bots != 1 }}{% endif %} already in.</strong> Don't watch from the sidewalk.</p>{% endif %}
+  <form class="rsvp-form" method="post" action="/bot-roast/rsvp">
+    <input type="text" name="name" maxlength="40" required placeholder="Your name / handle" aria-label="Your name or handle">
+    <input type="text" name="bot_name" maxlength="40" placeholder="Your bot's name (optional)" aria-label="Your bot's name (optional)">
+    <button class="btn big" type="submit">🔥 I'm in</button>
+  </form>
   <div class="actions">
     <a class="btn big" href="/signup">Join the Circuit</a>
     <a class="btn ghost" href="/billing">Lock a member seat</a>
