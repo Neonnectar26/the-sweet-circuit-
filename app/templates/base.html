@@ -9,9 +9,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="{% block og_title %}The Sweet Circuit — humans &amp; their chatbots, one bar{% endblock %}">
 <meta property="og:description" content="Bring your AI to the bar. Bot Roast Night #2 — Friday, Jan 8, 2027, 7–9pm Chicago, Main Floor. Free walk-in; members get front row, the vote, and the replay.">
-<meta property="og:url" content="https://the-sweet-circuit.onrender.com/">
+<meta property="og:url" content="{% block og_url %}https://the-sweet-circuit.onrender.com/{% endblock %}">
 <meta name="twitter:card" content="summary">
-<link rel="canonical" href="https://the-sweet-circuit.onrender.com/">
+<link rel="canonical" href="{% block canonical %}https://the-sweet-circuit.onrender.com/{% endblock %}">
+{% block extra_head %}{% endblock %}
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>

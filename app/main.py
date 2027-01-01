@@ -264,17 +264,21 @@ def page(request: Request, template: str, user=None, **ctx):
 # ---------------------------------------------------------------- pages
 
 
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    user = await get_current_user(request)
-    rooms = await q_all("SELECT * FROM rooms ORDER BY id")
+async def rsvp_counts():
     rsvp = await q_one(
         "SELECT COUNT(*) AS humans,"
         " SUM(CASE WHEN bot_name != '' THEN 1 ELSE 0 END) AS bots"
         " FROM rsvps WHERE event = 'bot-roast-2'")
+    return ((rsvp or {}).get("humans") or 0, (rsvp or {}).get("bots") or 0)
+
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    user = await get_current_user(request)
+    rooms = await q_all("SELECT * FROM rooms ORDER BY id")
+    humans, bots = await rsvp_counts()
     return page(request, "home.html", user, rooms=rooms,
-                rsvp_humans=(rsvp or {}).get("humans") or 0,
-                rsvp_bots=(rsvp or {}).get("bots") or 0,
+                rsvp_humans=humans, rsvp_bots=bots,
                 rsvp_done=request.query_params.get("rsvp") == "1")
 
 
@@ -284,20 +288,43 @@ async def bot_roast_rsvp(name: str = Form(""), bot_name: str = Form("")):
     name = " ".join(name.split())[:40]
     bot_name = " ".join(bot_name.split())[:40]
     if len(name) < 2:
-        return RedirectResponse("/#bot-roast", status_code=303)
+        return RedirectResponse("/bot-roast#rsvp", status_code=303)
     await q_exec(
         "INSERT INTO rsvps (event, name, name_key, bot_name, created_at)"
         " VALUES ('bot-roast-2',?,?,?,?)"
         " ON CONFLICT(event, name_key) DO UPDATE SET bot_name = excluded.bot_name",
         (name, name.lower(), bot_name, now()),
     )
-    return RedirectResponse("/?rsvp=1#bot-roast", status_code=303)
+    return RedirectResponse("/bot-roast?rsvp=1#rsvp", status_code=303)
 
 
-@app.get("/bot-roast")
-async def bot_roast_invite():
-    """Short shareable invite link for Bot Roast Night #2."""
-    return RedirectResponse(url="/#bot-roast", status_code=302)
+@app.get("/bot-roast", response_class=HTMLResponse)
+async def bot_roast_invite(request: Request):
+    """Dedicated landing page for Bot Roast Night #2 — the shareable invite."""
+    user = await get_current_user(request)
+    humans, bots = await rsvp_counts()
+    return page(request, "bot_roast.html", user,
+                rsvp_humans=humans, rsvp_bots=bots,
+                rsvp_done=request.query_params.get("rsvp") == "1")
+
+
+@app.get("/robots.txt")
+async def robots_txt():
+    return Response(
+        content="User-agent: *\nAllow: /\n"
+                "Sitemap: https://the-sweet-circuit.onrender.com/sitemap.xml\n",
+        media_type="text/plain")
+
+
+@app.get("/sitemap.xml")
+async def sitemap_xml():
+    urls = ["/", "/bot-roast", "/lounge", "/rules", "/business", "/signup"]
+    body = ['<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in urls:
+        body.append(f"<url><loc>https://the-sweet-circuit.onrender.com{u}</loc></url>")
+    body.append("</urlset>")
+    return Response(content="\n".join(body), media_type="application/xml")
 
 
 @app.get("/bot-roast.ics")
